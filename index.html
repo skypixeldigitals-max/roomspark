@@ -263,7 +263,7 @@ ${b}
 Reply with only a JSON array of 3 objects, each shaped like:
 {"name":"2-3 word concept name","idea":"one sentence","palette":[{"name":"colour name","hex":"#RRGGBB"} (exactly 5)],"materials":[4 short items],"furniture":[4 short items with sizes where useful],"layout":[2 short layout tips],"why":"one sentence linking the direction to the brief"}`;
 
-const MSG = {rate_limited:"Too many requests right now. Wait a minute and try again.", session_expired:"Please sign in to Claude again, then try.",
+const MSG = {rate_limited:"Too many requests right now. Wait a minute and try again.", session_expired:"Your session has expired. Sign in again, then try.",
   refused:"The AI declined this brief. Try rewording it.", invalid_json:"The answer came back in the wrong format. Press Spark again.",
   empty_completion:"No answer came back. Try a shorter brief.", upstream_error:"Connection problem. Try again in a moment."};
 
@@ -301,7 +301,7 @@ $("clear").onclick = () => { board = null; try { localStorage.removeItem("roomsp
 restore(); renderDirs(); renderBoard();
 $("status").textContent = "Showing example directions. Edit the brief and press Spark for your own.";
 (async () => {
-  if (!window.claude?.use) { $("go").hidden = true; $("status").textContent = "Open this page in Claude to get AI suggestions. The example directions still work."; return; }
+  if (!window.claude?.use) { $("go").hidden = true; $("status").textContent = "AI suggestions aren't available in this view. The example directions still work."; return; }
   [sample, downloads] = await Promise.all([claude.use("sample"), claude.use("downloads")]);
   if (!sample) { $("go").hidden = true; $("status").textContent = "AI suggestions aren't available in this view. The example directions still work."; }
   if (board) $("save").hidden = !downloads;
