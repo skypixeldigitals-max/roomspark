@@ -1,0 +1,310 @@
+<title>RoomSpark</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: drafting-table split. Brief on the left like a client sheet, AI directions in the middle,
+   the designer's board below as the "approved" sheet. Blueprint blue marks AI, graphite marks the designer. */
+:root{
+  --bg:#F5F6F8; --paper:#FFFFFF; --ink:#16191F; --muted:#5B6270; --line:#DCE0E7;
+  --ai:#2F5BD3; --ai-soft:#E6ECFB; --you:#1E7A52; --you-soft:#E3F3EB; --warn:#A4471B;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101318; --paper:#181C23; --ink:#E9ECF1; --muted:#9AA3B2; --line:#2A303A;
+  --ai:#7E9EF2; --ai-soft:#1E2840; --you:#5CC495; --you-soft:#16302A; --warn:#E08A5F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101318; --paper:#181C23; --ink:#E9ECF1; --muted:#9AA3B2; --line:#2A303A;
+  --ai:#7E9EF2; --ai-soft:#1E2840; --you:#5CC495; --you-soft:#16302A; --warn:#E08A5F; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;border-bottom:1px solid var(--line);padding-bottom:14px}
+h1{font-family:var(--display);font-size:30px;letter-spacing:-.02em;margin:0}
+h1 span{color:var(--ai)}
+.tagline{color:var(--muted);margin:0;max-width:60ch}
+h2{font-family:var(--display);font-size:19px;margin:0}
+.lbl{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px}
+label{display:grid;gap:5px;font-size:13px;font-weight:500}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:64px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:600;border-radius:8px;border:1px solid transparent;padding:9px 14px;cursor:pointer}
+.primary{background:var(--ai);color:#fff}
+.primary:disabled{opacity:.55;cursor:progress}
+.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.ghost:hover{border-color:var(--muted)}
+.status{font-size:13px;color:var(--muted);min-height:1.2em}
+.status.err{color:var(--warn)}
+.dirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:1100px){.dirs{grid-template-columns:minmax(0,1fr)}}
+.dir{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:10px;align-content:start}
+.dir h3{font-family:var(--display);font-size:17px;margin:0}
+.dir p{margin:0;color:var(--muted);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.sw div{height:34px;border-radius:5px;border:1px solid var(--line)}
+.hexes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center}
+ul{margin:0;padding-left:18px;font-size:13.5px}
+.badge{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px}
+.b-ai{background:var(--ai-soft);color:var(--ai)} .b-you{background:var(--you-soft);color:var(--you)} .b-ex{border:1px dashed var(--muted);color:var(--muted)}
+.board-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.meter{display:flex;align-items:center;gap:10px;font-size:13px}
+.bar{width:180px;height:8px;border-radius:99px;background:var(--ai-soft);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--you)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.list{display:grid;gap:6px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.item input{padding:6px 8px}
+.x{background:none;border:none;color:var(--muted);padding:4px 6px;font-size:16px}
+.pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pal label{font-family:var(--mono);font-size:11px;font-weight:400;text-align:center}
+.pal input[type=color]{height:44px;padding:2px;cursor:pointer}
+.empty{color:var(--muted);font-size:14px;padding:20px;border:1px dashed var(--line);border-radius:10px;text-align:center}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:12px}
+@media (prefers-reduced-motion:no-preference){.dir{transition:border-color .15s}.dir:hover{border-color:var(--ai)}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Room<span>Spark</span></h1>
+    <p class="tagline">AI suggests three starting directions. You choose, edit and own the final concept. Every item on your board shows whether it came from the AI or from you.</p>
+  </header>
+
+  <div class="grid">
+    <form class="sheet" id="brief" autocomplete="off">
+      <div class="lbl">The brief</div>
+      <label for="room">Room and place
+        <input id="room" value="Study corner in a one-bedroom apartment, Colombo 05" required></label>
+      <label for="users">Who uses it
+        <input id="users" value="Final-year interior design student, works late, shares the flat"></label>
+      <div class="row2">
+        <label for="size">Size (m²)<input id="size" type="number" min="1" max="500" value="6"></label>
+        <label for="budget">Budget (LKR)
+          <select id="budget">
+            <option>Under 100,000</option><option selected>100,000 to 250,000</option>
+            <option>250,000 to 600,000</option><option>Over 600,000</option></select></label>
+      </div>
+      <label for="style">Style words
+        <input id="style" value="calm, natural light, local materials, uncluttered"></label>
+      <label for="keep">Must keep or avoid
+        <textarea id="keep">Keep the existing window wall. Avoid dark colours, the room gets hot in the afternoon.</textarea></label>
+      <button class="primary" id="go" type="submit">Spark 3 directions</button>
+      <div class="actions"><button class="ghost" id="stop" type="button" hidden>Stop</button></div>
+      <div class="status" id="status" role="status"></div>
+    </form>
+
+    <section style="display:grid;gap:12px;min-width:0">
+      <div class="board-head"><h2>AI directions</h2><span class="badge b-ex" id="exBadge">Example output</span></div>
+      <div class="dirs" id="dirs"></div>
+    </section>
+  </div>
+
+  <section class="sheet" id="boardSec">
+    <div class="board-head">
+      <div style="display:grid;gap:2px"><div class="lbl">Designer's board</div><h2 id="bName">Pick a direction to start</h2></div>
+      <div class="meter" id="meter" hidden><span><span class="badge b-ai">AI</span> <b id="nAi">0</b></span>
+        <span class="bar"><i id="barYou"></i></span><span><span class="badge b-you">You</span> <b id="nYou">0</b></span></div>
+    </div>
+    <div id="board"><div class="empty">Choose "Use this direction" on one of the cards above. It becomes your board, where you change the palette, materials, furniture and layout until it is yours.</div></div>
+    <div class="actions" id="boardActions" hidden>
+      <button class="ghost" id="copy" type="button">Copy board as text</button>
+      <button class="ghost" id="save" type="button" hidden>Save as Markdown</button>
+      <button class="ghost" id="clear" type="button">Clear board</button>
+      <span class="status" id="bStatus" role="status"></span>
+    </div>
+  </section>
+
+  <footer>RoomSpark is a student project by Dilhara (AMDT School of Creativity, Collaborative Project, theme "AI in the Creative Industries"). Suggestions come from Claude, an AI model by Anthropic, using your own Claude account. Check every suggestion before you use it: final design decisions belong to the designer.</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const EXAMPLE = [
+  {name:"Monsoon Paper",idea:"A light, pale study that stays cool, with woven textures and a single timber desk along the window.",
+   palette:[{name:"Rice paper",hex:"#F2EEE6"},{name:"Pale clay",hex:"#D9C3A5"},{name:"Rain grey",hex:"#9AA4A6"},{name:"Teak",hex:"#8A5A33"},{name:"Leaf",hex:"#5F7B5A"}],
+   materials:["Matte limewash walls","Teak veneer desk top","Rattan blind","Cotton handloom cushion"],
+   furniture:["1.4 m wall-mounted desk under the window","Ergonomic task chair","Open shelf above desk","Floor lamp with warm LED"],
+   layout:["Desk faces the window wall for daylight; screen side-on to avoid glare","Keep 900 mm clear behind the chair for the walkway"],
+   why:"Light colours and a blind answer the afternoon heat; timber and rattan bring in local materials."},
+  {name:"Night Shift",idea:"Built for late work: soft layered lighting, sound-absorbing surfaces and a closed storage wall.",
+   palette:[{name:"Bone",hex:"#ECE7DF"},{name:"Sage",hex:"#A7B5A0"},{name:"Slate blue",hex:"#5C6F86"},{name:"Brass",hex:"#B38B4D"},{name:"Ink",hex:"#2E3440"}],
+   materials:["Cork pinboard wall","Felt acoustic panel","Powder-coated steel frame","Linen curtain"],
+   furniture:["Corner L-desk","Adjustable monitor arm","Closed cabinet with sliding doors","Dimmable desk lamp"],
+   layout:["Put task light on the left for a right-handed user","Storage wall opposite the window keeps the desk clear"],
+   why:"Layered, dimmable light and soft surfaces suit late hours in a shared flat."},
+  {name:"Courtyard Desk",idea:"Brings the feel of a Sri Lankan courtyard indoors with plants, clay tones and a low reading seat.",
+   palette:[{name:"Lime white",hex:"#F4F1EA"},{name:"Terracotta",hex:"#B8613F"},{name:"Moss",hex:"#6E7F4F"},{name:"Jak wood",hex:"#A86F3C"},{name:"Shadow",hex:"#3B3A36"}],
+   materials:["Clay floor tiles","Jak wood shelf","Woven mat","Terracotta planters"],
+   furniture:["Compact desk with drawer","Low cushioned reading bench","Two tall indoor plants","Wall-mounted reading light"],
+   layout:["Plants by the window filter glare and heat","Bench along the side wall gives a second, relaxed seat"],
+   why:"Biophilic touches and local clay and timber link the room to Sri Lankan architecture."}
+];
+
+let dirs = EXAMPLE.map(d => ({...d})), isExample = true, board = null;
+let sample = null, downloads = null, ctl = null;
+
+function el(tag, attrs={}, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) { if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v); }
+  for (const k of kids) if (k) n.append(k);
+  return n;
+}
+const okHex = h => /^#[0-9a-fA-F]{6}$/.test(String(h||"")) ? String(h).toUpperCase() : "#CCCCCC";
+
+function renderDirs(){
+  const box = $("dirs"); box.replaceChildren();
+  $("exBadge").hidden = !isExample;
+  dirs.forEach((d, i) => {
+    const sw = el("div",{class:"sw"}), hx = el("div",{class:"hexes"});
+    (d.palette||[]).slice(0,5).forEach(p => { const c = el("div",{title:String(p.name||"")}); c.style.background = okHex(p.hex); sw.append(c); hx.append(el("span",{text:okHex(p.hex)})); });
+    const list = arr => { const u = el("ul"); (arr||[]).slice(0,6).forEach(t => u.append(el("li",{text:String(t)}))); return u; };
+    const use = el("button",{class:"ghost",type:"button",text:"Use this direction"});
+    use.onclick = () => startBoard(i);
+    box.append(el("article",{class:"dir"},
+      el("div",{class:"chips"}, el("span",{class:"badge b-ai",text:"AI · direction " + (i+1)})),
+      el("h3",{text:String(d.name||"Untitled")}), el("p",{text:String(d.idea||"")}),
+      sw, hx,
+      el("div",{class:"lbl",text:"Materials"}), list(d.materials),
+      el("div",{class:"lbl",text:"Furniture"}), list(d.furniture),
+      el("div",{class:"lbl",text:"Layout tips"}), list(d.layout),
+      d.why ? el("p",{text:"Why: " + d.why}) : null,
+      use));
+  });
+}
+
+const mk = (text, src="ai") => ({text:String(text), src});
+function startBoard(i){
+  const d = dirs[i];
+  board = { name: mk(d.name||"Untitled"), palette: (d.palette||[]).slice(0,5).map(p => ({name:String(p.name||""), hex:okHex(p.hex), src:"ai"})),
+    materials:(d.materials||[]).map(t=>mk(t)), furniture:(d.furniture||[]).map(t=>mk(t)), layout:(d.layout||[]).map(t=>mk(t)), notes: mk("", "you") };
+  persist(); renderBoard(); $("boardSec").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function counts(){
+  if (!board) return {ai:0, you:0};
+  const all = [board.name, ...board.palette, ...board.materials, ...board.furniture, ...board.layout];
+  return { ai: all.filter(x=>x.src==="ai").length, you: all.filter(x=>x.src==="you").length + (board.notes.text.trim() ? 1 : 0) };
+}
+function updateMeter(){
+  const c = counts(); $("nAi").textContent = c.ai; $("nYou").textContent = c.you;
+  $("barYou").style.width = (c.ai + c.you ? Math.round(100 * c.you / (c.ai + c.you)) : 0) + "%";
+}
+const badge = src => el("span",{class:"badge " + (src==="you" ? "b-you" : "b-ai"), text: src==="you" ? "You" : "AI"});
+
+function listEditor(title, key){
+  const wrap = el("div",{class:"list"}, el("div",{class:"lbl",text:title}));
+  board[key].forEach((it, idx) => {
+    const b = badge(it.src);
+    const inp = el("input",{id:`${key}-${idx}`, "aria-label":`${title} ${idx+1}`}); inp.value = it.text;
+    inp.oninput = () => { it.text = inp.value; if (it.src !== "you") { it.src = "you"; b.replaceWith(badge("you")); renderBoard(); return; } persist(); };
+    const x = el("button",{class:"x",type:"button","aria-label":"Remove",text:"×"});
+    x.onclick = () => { board[key].splice(idx,1); persist(); renderBoard(); };
+    wrap.append(el("div",{class:"item"}, b, inp, x));
+  });
+  const add = el("button",{class:"ghost",type:"button",text:"+ Add your own"});
+  add.onclick = () => { board[key].push(mk("", "you")); persist(); renderBoard(); $(`${key}-${board[key].length-1}`)?.focus(); };
+  wrap.append(add);
+  return wrap;
+}
+
+function renderBoard(){
+  const host = $("board");
+  if (!board){ $("bName").textContent = "Pick a direction to start"; $("meter").hidden = true; $("boardActions").hidden = true;
+    host.replaceChildren(el("div",{class:"empty",text:'Choose "Use this direction" on one of the cards above. It becomes your board, where you change the palette, materials, furniture and layout until it is yours.'})); return; }
+  $("meter").hidden = false; $("boardActions").hidden = false; $("save").hidden = !downloads;
+  $("bName").textContent = board.name.text || "Untitled";
+  const nameIn = el("input",{id:"bname","aria-label":"Concept name"}); nameIn.value = board.name.text;
+  nameIn.oninput = () => { board.name.text = nameIn.value; $("bName").textContent = nameIn.value || "Untitled"; if (board.name.src !== "you"){ board.name.src = "you"; renderBoard(); return; } persist(); };
+  const pal = el("div",{class:"pal"});
+  board.palette.forEach((p, i) => {
+    const c = el("input",{type:"color",id:`pal-${i}`,"aria-label":`Colour ${i+1}`}); c.value = p.hex.toLowerCase();
+    const cap = el("span",{text:p.hex});
+    c.oninput = () => { p.hex = c.value.toUpperCase(); cap.textContent = p.hex; p.src = "you"; persist(); updateMeter(); };
+    c.onchange = () => renderBoard();
+    pal.append(el("label",{for:`pal-${i}`}, c, el("div",{}, badge(p.src)), cap));
+  });
+  const notes = el("textarea",{id:"notes","aria-label":"Designer notes",placeholder:"Your own decisions: what you kept, what you changed and why."}); notes.value = board.notes.text;
+  notes.oninput = () => { board.notes.text = notes.value; persist(); updateMeter(); };
+  host.replaceChildren(el("div",{style:"display:grid;gap:16px"},
+    el("div",{class:"item",style:"grid-template-columns:auto minmax(0,1fr)"}, badge(board.name.src), nameIn),
+    el("div",{class:"list"}, el("div",{class:"lbl",text:"Palette"}), pal),
+    el("div",{class:"cols"}, listEditor("Materials","materials"), listEditor("Furniture","furniture")),
+    el("div",{class:"cols"}, listEditor("Layout","layout"), el("div",{class:"list"}, el("div",{class:"lbl",text:"Designer notes"}), notes))));
+  updateMeter(); persist();
+}
+
+function boardText(){
+  const tag = s => s === "you" ? "[You]" : "[AI]";
+  const sec = (t, arr) => `\n## ${t}\n` + arr.filter(x=>x.text.trim()).map(x => `- ${x.text} ${tag(x.src)}`).join("\n");
+  const c = counts();
+  return `# ${board.name.text || "Untitled"} ${tag(board.name.src)}\nRoomSpark concept board\nBrief: ${$("room").value}\nAI items: ${c.ai} · Designer items: ${c.you}\n`
+    + `\n## Palette\n` + board.palette.map(p => `- ${p.name ? p.name + " " : ""}${p.hex} ${tag(p.src)}`).join("\n")
+    + sec("Materials", board.materials) + sec("Furniture", board.furniture) + sec("Layout", board.layout)
+    + (board.notes.text.trim() ? `\n\n## Designer notes\n${board.notes.text}` : "") + `\n`;
+}
+
+function persist(){ try { localStorage.setItem("roomspark-board", JSON.stringify(board)); } catch {} }
+function restore(){ try { const b = JSON.parse(localStorage.getItem("roomspark-board") || "null"); if (b && b.name && Array.isArray(b.palette)) board = b; } catch {} }
+
+function brief(){
+  return `Room and place: ${$("room").value}\nWho uses it: ${$("users").value}\nSize: ${$("size").value} m²\nBudget: LKR ${$("budget").value}\nStyle words: ${$("style").value}\nMust keep or avoid: ${$("keep").value}`;
+}
+const PROMPT = b => `You are a helper for an interior design student in Sri Lanka. You only suggest starting points; the student makes the final design.
+Give exactly 3 clearly different concept directions for this brief. Keep them practical for the climate, the size and the budget, and use locally available materials where it makes sense.
+
+${b}
+
+Reply with only a JSON array of 3 objects, each shaped like:
+{"name":"2-3 word concept name","idea":"one sentence","palette":[{"name":"colour name","hex":"#RRGGBB"} (exactly 5)],"materials":[4 short items],"furniture":[4 short items with sizes where useful],"layout":[2 short layout tips],"why":"one sentence linking the direction to the brief"}`;
+
+const MSG = {rate_limited:"Too many requests right now. Wait a minute and try again.", session_expired:"Please sign in to Claude again, then try.",
+  refused:"The AI declined this brief. Try rewording it.", invalid_json:"The answer came back in the wrong format. Press Spark again.",
+  empty_completion:"No answer came back. Try a shorter brief.", upstream_error:"Connection problem. Try again in a moment."};
+
+$("brief").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!sample) return;
+  ctl = new AbortController();
+  $("go").disabled = true; $("stop").hidden = false; $("status").className = "status"; $("status").textContent = "Thinking... this can take up to a minute.";
+  try {
+    const out = await sample.json(PROMPT(brief()), {signal: ctl.signal, cache: false});
+    const arr = Array.isArray(out) ? out : (out && Array.isArray(out.directions) ? out.directions : null);
+    if (!arr || !arr.length) throw {code:"invalid_json"};
+    dirs = arr.slice(0,3); isExample = false; renderDirs();
+    $("status").textContent = "Three new directions are ready. Pick one to start your board.";
+  } catch (err) {
+    const code = err && err.code;
+    if (code === "cancelled") $("status").textContent = "Stopped.";
+    else if (["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(code)) {
+      $("status").className = "status err"; $("status").textContent = "AI suggestions aren't available here. You can still build a board from the example directions."; $("go").hidden = true;
+    } else { $("status").className = "status err"; $("status").textContent = MSG[code] || MSG.upstream_error; }
+  } finally { $("go").disabled = false; $("stop").hidden = true; }
+});
+$("stop").onclick = () => ctl?.abort();
+
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(boardText()); $("bStatus").textContent = "Copied."; }
+  catch { $("bStatus").textContent = "Copy isn't allowed here. Use Save as Markdown instead."; }
+};
+$("save").onclick = async () => {
+  try { await downloads.save({filename:"roomspark-board.md", data: boardText()}); $("bStatus").textContent = "Saved."; }
+  catch (err) { $("bStatus").textContent = err?.code === "declined" ? "" : "Couldn't save the file here."; }
+};
+$("clear").onclick = () => { board = null; try { localStorage.removeItem("roomspark-board"); } catch {} renderBoard(); $("bStatus").textContent = ""; };
+
+restore(); renderDirs(); renderBoard();
+$("status").textContent = "Showing example directions. Edit the brief and press Spark for your own.";
+(async () => {
+  if (!window.claude?.use) { $("go").hidden = true; $("status").textContent = "Open this page in Claude to get AI suggestions. The example directions still work."; return; }
+  [sample, downloads] = await Promise.all([claude.use("sample"), claude.use("downloads")]);
+  if (!sample) { $("go").hidden = true; $("status").textContent = "AI suggestions aren't available in this view. The example directions still work."; }
+  if (board) $("save").hidden = !downloads;
+})();
+</script>
